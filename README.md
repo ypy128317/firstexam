@@ -146,9 +146,9 @@ npm run dev
 | --- | --- | --- |
 | `DEEPSEEK_API_KEY` | 空 | 留空启用 Mock 模式；填写后调用真实 DeepSeek API |
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek API 地址 |
-| `DEEPSEEK_MODEL_FLASH` | `deepseek-chat` | 前端 Flash 模型映射 |
+| `DEEPSEEK_MODEL_FLASH` | `deepseek-flash` | 前端 Flash 模型映射 |
 | `DEEPSEEK_MODEL_PRO` | `deepseek-v4-pro` | 前端 V4 Pro 模型映射 |
-| `DEEPSEEK_MODEL_REASONER` | `deepseek-reasoner` | 开启“深度思考”时使用的推理模型 |
+| `DEEPSEEK_MODEL_REASONER` | `deepseek-v4-pro` | 开启“深度思考”时使用的模型（推送其 `reasoning_content` 思考过程） |
 | `JWT_SECRET` | 示例值 | JWT 签名密钥，生产环境务必更换 |
 | `DATABASE_URL` | MySQL 连接串 | 后端数据库连接（可用 sqlite 进行本地调试） |
 | `CORS_ORIGINS` | localhost 相关地址 | 允许跨域的前端来源，逗号分隔 |

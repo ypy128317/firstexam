@@ -35,9 +35,9 @@ class Settings(BaseSettings):
     # ---- DeepSeek 模型 ----
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
-    deepseek_model_flash: str = "deepseek-chat"
+    deepseek_model_flash: str = "deepseek-flash"
     deepseek_model_pro: str = "deepseek-v4-pro"
-    deepseek_model_reasoner: str = "deepseek-reasoner"
+    deepseek_model_reasoner: str = "deepseek-v4-pro"
     request_timeout: float = 120.0
     max_history_messages: int = 20
 
