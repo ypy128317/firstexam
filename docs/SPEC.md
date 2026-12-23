@@ -381,6 +381,8 @@ users (1) ────< (N) conversations (1) ────< (N) messages
 | V4 Pro | `pro` | `DEEPSEEK_MODEL_PRO`（deepseek-v4-pro） | 更强能力，可按账号实际模型覆盖 |
 | 深度思考（任意模型） | 任意 | `DEEPSEEK_MODEL_REASONER`（deepseek-reasoner） | 开启后优先使用推理模型，解析 `reasoning_content` |
 
+> 容错：若上游返回 400/404（例如账号未开通 V4 Pro 模型），后端自动降级为 `DEEPSEEK_MODEL_FLASH` 重试，并再次推送 `meta` 事件更新实际使用的模型。
+
 ### 10.2 DeepSeek 调用
 
 - 地址：`{DEEPSEEK_BASE_URL}/chat/completions`

@@ -180,7 +180,20 @@ async def _event_stream(
             question=payload.message,
             search_results=search_results,
         ):
-            if chunk["type"] == "reasoning":
+            if chunk["type"] == "model":
+                # 上游模型不可用时自动降级，通知前端更新实际模型
+                model_name = chunk["model"]
+                yield _sse(
+                    "meta",
+                    {
+                        "conversation_id": conversation_id,
+                        "title": title,
+                        "model": model_name,
+                        "mock": False,
+                        "fallback": True,
+                    },
+                )
+            elif chunk["type"] == "reasoning":
                 reasoning_parts.append(chunk["delta"])
                 yield _sse("reasoning", {"delta": chunk["delta"]})
             else:
