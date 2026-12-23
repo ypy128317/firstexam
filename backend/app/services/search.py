@@ -1,8 +1,9 @@
-"""联网搜索服务：DuckDuckGo HTML 通道 + 离线模拟兜底。"""
+"""联网搜索服务：Bing RSS（国内可直连）优先 → DuckDuckGo HTML 备用 → 离线模拟兜底。"""
 
 import html
 import logging
 import re
+import xml.etree.ElementTree as ET
 from urllib.parse import parse_qs, quote, urlparse
 
 import httpx
@@ -74,10 +75,46 @@ def _fallback_results(query: str) -> list[dict]:
     ]
 
 
-async def _duckduckgo(query: str) -> list[dict]:
+def _parse_bing_rss(xml_text: str) -> list[dict]:
+    """解析 Bing RSS（format=rss）返回的 item 列表。"""
+    results: list[dict] = []
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    for item in root.iter("item"):
+        title = _clean(item.findtext("title") or "")
+        url = (item.findtext("link") or "").strip()
+        snippet = _clean(item.findtext("description") or "")
+        if title and url.startswith("http"):
+            results.append({"title": title, "url": url, "snippet": snippet})
+    return results
+
+
+async def _bing_rss(query: str) -> list[dict]:
+    """主通道：Bing RSS 搜索（cn.bing.com 国内可直连）。"""
     try:
         async with httpx.AsyncClient(
-            timeout=httpx.Timeout(8.0, connect=5.0),
+            timeout=httpx.Timeout(6.0, connect=4.0),
+            follow_redirects=True,
+            headers={"User-Agent": _USER_AGENT},
+        ) as client:
+            response = await client.get(
+                "https://cn.bing.com/search",
+                params={"format": "rss", "q": query},
+            )
+            response.raise_for_status()
+            return _parse_bing_rss(response.text)
+    except Exception as exc:
+        logger.warning("Bing 搜索失败：%s", exc)
+        return []
+
+
+async def _duckduckgo(query: str) -> list[dict]:
+    """备用通道：DuckDuckGo HTML 版。"""
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(6.0, connect=4.0),
             follow_redirects=True,
             headers={"User-Agent": _USER_AGENT},
         ) as client:
@@ -88,7 +125,7 @@ async def _duckduckgo(query: str) -> list[dict]:
             response.raise_for_status()
             return _parse_html(response.text)
     except Exception as exc:  # 网络异常、超时、解析失败均降级
-        logger.warning("联网搜索失败，降级为本地模拟结果：%s", exc)
+        logger.warning("DuckDuckGo 搜索失败：%s", exc)
         return []
 
 
@@ -97,7 +134,9 @@ async def web_search(query: str, max_results: int = 5) -> list[dict]:
     query = (query or "").strip()
     if not query:
         return []
-    results = await _duckduckgo(query)
-    if results:
-        return results[:max_results]
+    for provider in (_bing_rss, _duckduckgo):
+        results = await provider(query)
+        if results:
+            return results[:max_results]
+    logger.warning("所有搜索通道均不可用，降级为本地模拟结果")
     return _fallback_results(query)[:max_results]
