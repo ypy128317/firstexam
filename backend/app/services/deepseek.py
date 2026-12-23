@@ -17,6 +17,10 @@ MOCK_MODEL_LABELS = {"flash": "Flash", "pro": "V4 Pro"}
 class LLMError(RuntimeError):
     """上游模型调用异常。"""
 
+    def __init__(self, message: str, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
 
 def resolve_model(model_key: str, deep_think: bool) -> str:
     """根据前端模型选项与深度思考开关解析实际调用的上游模型。"""
@@ -62,9 +66,23 @@ async def stream_chat(
             search_results=search_results or [],
         ):
             yield chunk
-    else:
+        return
+
+    fallback_model = settings.deepseek_model_flash
+    try:
         async for chunk in _real_stream(model, messages):
             yield chunk
+    except LLMError as exc:
+        # 账号无该模型权限（如 V4 Pro 名称不一致）时，自动降级到 Flash 模型重试
+        if exc.status_code in (400, 404) and model != fallback_model:
+            logger.warning(
+                "模型 %s 调用失败（%s），自动降级到 %s 重试", model, exc, fallback_model
+            )
+            yield {"type": "model", "model": fallback_model}
+            async for chunk in _real_stream(fallback_model, messages):
+                yield chunk
+        else:
+            raise
 
 
 async def _real_stream(model: str, messages: list[dict]) -> AsyncIterator[dict]:
@@ -84,7 +102,10 @@ async def _real_stream(model: str, messages: list[dict]) -> AsyncIterator[dict]:
             async with client.stream("POST", url, headers=headers, json=payload) as response:
                 if response.status_code != 200:
                     body = (await response.aread()).decode("utf-8", errors="replace")
-                    raise LLMError(f"模型接口返回 {response.status_code}：{body[:300]}")
+                    raise LLMError(
+                        f"模型接口返回 {response.status_code}：{body[:300]}",
+                        status_code=response.status_code,
+                    )
                 async for line in response.aiter_lines():
                     if not line or not line.startswith("data:"):
                         continue
