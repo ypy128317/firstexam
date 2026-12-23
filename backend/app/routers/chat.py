@@ -194,8 +194,10 @@ async def _event_stream(
                     },
                 )
             elif chunk["type"] == "reasoning":
-                reasoning_parts.append(chunk["delta"])
-                yield _sse("reasoning", {"delta": chunk["delta"]})
+                # 仅当用户开启“深度思考”时向界面推送思考过程
+                if payload.deep_think:
+                    reasoning_parts.append(chunk["delta"])
+                    yield _sse("reasoning", {"delta": chunk["delta"]})
             else:
                 content_parts.append(chunk["delta"])
                 yield _sse("content", {"delta": chunk["delta"]})

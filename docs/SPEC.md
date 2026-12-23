@@ -110,7 +110,7 @@
 | 编号 | 需求描述 | 验收标准 |
 | --- | --- | --- |
 | FR-05-1 | 开关 | 输入框提供“深度思考”开关，状态随请求发送 `deep_think: true` |
-| FR-05-2 | 推理模型 | 开启后后端选用推理模型（`DEEPSEEK_MODEL_REASONER`，默认 `deepseek-reasoner`），解析 `reasoning_content` 增量 |
+| FR-05-2 | 推理模型 | 开启后后端选用推理模型（`DEEPSEEK_MODEL_REASONER`，默认 `deepseek-v4-pro`），解析 `reasoning_content` 增量；未开启时即使上游返回思考内容也不推送 |
 | FR-05-3 | 流式展示 | 推理内容通过 `reasoning` 事件实时推送，前端折叠块实时更新 |
 | FR-05-4 | 折叠交互 | 思考中自动展开并提示“思考中…”，回答开始后默认收起为“已深度思考”，可点击展开/收起 |
 | FR-05-5 | 持久化 | reasoning 字段落库，刷新或切换会话后仍可查看 |
@@ -306,7 +306,7 @@ users (1) ────< (N) conversations (1) ────< (N) messages
 
 | 事件 | data 示例 | 说明 |
 | --- | --- | --- |
-| `meta` | `{"conversation_id":12,"user_message_id":34,"title":"介绍一下 SSE","model":"deepseek-chat","mock":true}` | 首事件，返回会话/消息 ID、标题、实际模型、是否 Mock |
+| `meta` | `{"conversation_id":12,"user_message_id":34,"title":"介绍一下 SSE","model":"deepseek-flash","mock":true}` | 首事件，返回会话/消息 ID、标题、实际模型、是否 Mock |
 | `search` | `{"results":[{"title":"...","url":"...","snippet":"..."}]}` | 仅在 `web_search=true` 时发送 |
 | `reasoning` | `{"delta":"用户想知道..."}` | 推理增量（深度思考时） |
 | `content` | `{"delta":"SSE 是..."}` | 回答正文增量 |
@@ -377,9 +377,9 @@ users (1) ────< (N) conversations (1) ────< (N) messages
 
 | 前端选项 | 请求 `model` | 默认上游模型 | 说明 |
 | --- | --- | --- | --- |
-| Flash | `flash` | `DEEPSEEK_MODEL_FLASH`（deepseek-chat） | 快速响应 |
-| V4 Pro | `pro` | `DEEPSEEK_MODEL_PRO`（deepseek-v4-pro） | 更强能力，可按账号实际模型覆盖 |
-| 深度思考（任意模型） | 任意 | `DEEPSEEK_MODEL_REASONER`（deepseek-reasoner） | 开启后优先使用推理模型，解析 `reasoning_content` |
+| Flash | `flash` | `DEEPSEEK_MODEL_FLASH`（deepseek-flash） | 快速响应 |
+| V4 Pro | `pro` | `DEEPSEEK_MODEL_PRO`（deepseek-v4-pro） | 更强能力 |
+| 深度思考（任意模型） | 任意 | `DEEPSEEK_MODEL_REASONER`（deepseek-v4-pro） | 开启后使用该模型并推送其 `reasoning_content` 思考过程；关闭时不展示思考内容 |
 
 > 容错：若上游返回 400/404（例如账号未开通 V4 Pro 模型），后端自动降级为 `DEEPSEEK_MODEL_FLASH` 重试，并再次推送 `meta` 事件更新实际使用的模型。
 

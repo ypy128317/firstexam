@@ -127,7 +127,7 @@ def run() -> None:
 
         meta = events[0][1]
         assert meta["conversation_id"] and meta["mock"] is True
-        assert meta["model"] == "deepseek-reasoner", meta
+        assert meta["model"] == "deepseek-v4-pro", meta
         assert meta["title"].startswith("你好")
 
         search_payload = dict(events)["search"]
@@ -154,7 +154,7 @@ def run() -> None:
         assert msgs[1]["role"] == "assistant" and "Mock 模式" in msgs[1]["content"]
         assert "参考来源" in msgs[1]["content"]
         assert len(msgs[1]["reasoning"]) > 20
-        assert msgs[1]["model"] == "deepseek-reasoner"
+        assert msgs[1]["model"] == "deepseek-v4-pro"
         assert msgs[1]["web_search"] is True
 
         # ---------- SSE：普通对话 + Flash 模型 ----------
@@ -167,7 +167,7 @@ def run() -> None:
         names = [name for name, _ in events]
         assert names[0] == "meta" and names[-1] == "done"
         assert "search" not in names and "reasoning" not in names, names
-        assert events[0][1]["model"] == "deepseek-chat", events[0][1]
+        assert events[0][1]["model"] == "deepseek-flash", events[0][1]
         # 已重命名的会话标题保持不变
         r = client.get("/api/conversations", headers=auth_header(token))
         target = [c for c in r.json() if c["id"] == conv_id][0]

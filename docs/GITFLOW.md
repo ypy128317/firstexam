@@ -122,6 +122,7 @@ git push origin v1.0.0
 | `feature/backend-conversations` | T-04 会话管理接口 | 已合并至 dev |
 | `feature/backend-chat` | T-05 SSE 流式对话与深度思考/联网搜索 | 已合并至 dev |
 | `feature/model-fallback` | 修复：上游模型不可用时自动降级为 Flash 模型 | 已合并至 dev |
+| `feature/real-api-models` | 适配真实 API 模型（deepseek-flash / deepseek-v4-pro）与深度思考展示 | 已合并至 dev |
 | `feature/frontend` | T-06 前端工程与全部页面（登录注册、流式渲染、思考/搜索、会话、模型切换） | 已合并至 dev |
 | `feature/docker-deploy` | T-07 Docker 容器化与编排 | 已合并至 dev |
 
