@@ -121,7 +121,7 @@
 | 编号 | 需求描述 | 验收标准 |
 | --- | --- | --- |
 | FR-06-1 | 开关 | 输入框提供“联网搜索”开关，状态随请求发送 `web_search: true` |
-| FR-06-2 | 搜索执行 | 后端调用搜索服务（DuckDuckGo HTML，离线时降级为本地模拟结果），返回最多 5 条 `{title,url,snippet}` |
+| FR-06-2 | 搜索执行 | 后端调用搜索服务（Bing RSS 优先，DuckDuckGo HTML 备用，均失败时降级为本地模拟结果），返回最多 5 条 `{title,url,snippet}` |
 | FR-06-3 | 结果展示 | 通过 `search` 事件推送，前端展示“已联网搜索 · N 个来源”折叠列表，可点击跳转 |
 | FR-06-4 | 上下文注入 | 搜索结果写入 system prompt，要求模型以 [1][2] 形式引用来源 |
 | FR-06-5 | 容错 | 搜索超时或失败不影响对话继续，自动使用兜底结果 |
@@ -392,8 +392,9 @@ users (1) ────< (N) conversations (1) ────< (N) messages
 
 ### 10.3 联网搜索
 
-- 主通道：`POST https://html.duckduckgo.com/html/`（表单 `q`），解析结果标题、链接（解码 `uddg` 参数）、摘要
-- 超时 8 秒，异常或空结果时降级到本地模拟结果（标注“离线模拟搜索结果”）
+- 主通道：`GET https://cn.bing.com/search?format=rss&q={query}`，解析 RSS 的 `item` 得到标题、链接、摘要（国内可直连）
+- 备用通道：`POST https://html.duckduckgo.com/html/`（表单 `q`），解析结果标题、链接（解码 `uddg` 参数）、摘要
+- 单通道超时 6 秒，均失败时降级到本地模拟结果（标注“离线模拟搜索结果”）
 - 系统提示词追加：搜索结果列表 + 要求回答时以 `[1]` 形式引用来源
 
 ### 10.4 Mock 模式
